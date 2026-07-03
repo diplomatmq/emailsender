@@ -1,0 +1,102 @@
+name: invoice-service
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: invoice-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-invoice_db}
+      POSTGRES_USER: ${POSTGRES_USER:-user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-user} -d ${POSTGRES_DB:-invoice_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: invoice-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mailpit:
+    image: axllent/mailpit
+    container_name: invoice-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+  app:
+    image: node:20-alpine
+    container_name: invoice-app
+    working_dir: /app
+    restart: unless-stopped
+    command: sh -c "npm install && npm run dev"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://user:pass@postgres:5432/invoice_db}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_EMAIL: ${SMTP_EMAIL:-your_email@gmail.com}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-your_16_digit_app_password}
+      SENDER_NAME: ${SENDER_NAME:-Brick and Willow Design}
+      SENDER_ADDRESS: ${SENDER_ADDRESS:-Your business address}
+      PORT: ${PORT:-3000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    image: node:20-alpine
+    container_name: invoice-worker
+    working_dir: /app
+    restart: unless-stopped
+    command: sh -c "npm install && npm run worker"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://user:pass@postgres:5432/invoice_db}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_EMAIL: ${SMTP_EMAIL:-your_email@gmail.com}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-your_16_digit_app_password}
+      SENDER_NAME: ${SENDER_NAME:-Brick and Willow Design}
+      SENDER_ADDRESS: ${SENDER_ADDRESS:-Your business address}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

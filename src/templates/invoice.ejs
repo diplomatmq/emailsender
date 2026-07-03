@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Invoice <%= invoiceNumber %></title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        color: #1f2937;
+        margin: 0;
+        padding: 32px;
+        background: #f8fafc;
+      }
+      .page {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 32px;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 24px;
+      }
+      .title {
+        font-size: 28px;
+        font-weight: 700;
+        margin: 0 0 8px;
+      }
+      .muted {
+        color: #6b7280;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+      }
+      th, td {
+        border-bottom: 1px solid #e5e7eb;
+        padding: 12px 8px;
+        text-align: left;
+      }
+      th {
+        background: #f9fafb;
+      }
+      .summary {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 20px;
+        font-size: 18px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="header">
+        <div>
+          <h1 class="title">Invoice <%= invoiceNumber %></h1>
+          <div class="muted">Issued: <%= issuedDate %></div>
+        </div>
+        <div style="text-align:right;">
+          <div><strong>Sender</strong></div>
+          <div><%= sender.name %></div>
+          <div><%= sender.address %></div>
+          <div><%= sender.email %></div>
+        </div>
+      </div>
+
+      <div>
+        <strong>Client</strong><br />
+        <%= client.firstName %> <%= client.lastName %><br />
+        <%= client.email %><br />
+        <%= client.company.name %><br />
+        <%= client.company.address %>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th style="width: 140px;">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% items.forEach(function(item) { %>
+            <tr>
+              <td><%= item.description %></td>
+              <td>$<%= Number(item.amount).toFixed(2) %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+
+      <div class="summary">Total: $<%= Number(total).toFixed(2) %></div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InvoiceStatus {
+  pending
+  processing
+  completed
+  failed
+
+  @@map("invoice_status")
+}
+
+enum InvoiceRequestStatus {
+  pending
+  queued
+  processing
+  completed
+  failed
+
+  @@map("invoice_request_status")
+}
+
+model Company {
+  id       BigInt   @id @default(autoincrement())
+  name     String
+  address  String
+  taxId    String?  @map("tax_id")
+  clients  Client[]
+
+  @@map("companies")
+}
+
+model Client {
+  id        BigInt   @id @default(autoincrement())
+  email     String   @unique
+  firstName String   @map("first_name")
+  lastName  String   @map("last_name")
+  companyId BigInt?  @map("company_id")
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  invoices  Invoice[]
+
+  @@index([companyId], map: "idx_clients_company_id")
+  @@map("clients")
+}
+
+model Invoice {
+  id             BigInt         @id @default(autoincrement())
+  clientId       BigInt         @map("client_id")
+  invoiceNumber  String         @unique @map("invoice_number")
+  issuedDate     DateTime       @map("issued_date") @db.Date
+  totalAmount    Decimal        @map("total_amount") @db.Decimal(12, 2)
+  status         InvoiceStatus   @default(pending)
+  items          Json
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  client         Client         @relation(fields: [clientId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([clientId], map: "idx_invoices_client_id")
+  @@index([status], map: "idx_invoices_status")
+  @@map("invoices")
+}
+
+model InvoiceRequest {
+  id        BigInt               @id @default(autoincrement())
+  email     String
+  payload   Json
+  status    InvoiceRequestStatus @default(pending)
+  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([email], map: "idx_invoice_requests_email")
+  @@index([status], map: "idx_invoice_requests_status")
+  @@map("invoice_requests")
+}
