@@ -1,4 +1,5 @@
 import swaggerJSDoc from 'swagger-jsdoc';
+import { config } from './env';
 
 export const swaggerSpec = swaggerJSDoc({
   definition: {
@@ -10,7 +11,7 @@ export const swaggerSpec = swaggerJSDoc({
     },
     servers: [
       {
-        url: 'http://localhost:3000'
+        url: config.apiBaseUrl
       }
     ]
   },

@@ -1,3 +1,5 @@
+import { config } from './env';
+
 export const redisConnection = {
-  url: process.env.REDIS_URL ?? 'redis://localhost:6379'
-} as never;
+  url: config.redisUrl
+};

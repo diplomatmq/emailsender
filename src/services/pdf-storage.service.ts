@@ -2,13 +2,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { logger } from '../utils/logger';
+import { config } from '../config/env';
 
 export class PDFStorageService {
   private readonly storageLogger = logger.child({ module: 'PDFStorageService' });
   private readonly storagePath: string;
 
   constructor() {
-    this.storagePath = process.env.PDF_STORAGE_PATH ?? path.join(process.cwd(), 'invoices');
+    this.storagePath = config.pdfStoragePath;
   }
 
   async ensureStorageDirectory() {

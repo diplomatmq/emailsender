@@ -19,6 +19,7 @@
     "express": "^5.2.1",
     "helmet": "^8.2.0",
     "html-pdf-node": "^1.0.8",
+    "http-status-codes": "^2.3.0",
     "ioredis": "^5.11.1",
     "nodemailer": "^6.10.1",
     "pino": "^10.3.1",

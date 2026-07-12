@@ -1,24 +1,22 @@
 import nodemailer from 'nodemailer';
 
 import { logger } from '../utils/logger';
+import { config } from '../config/env';
 
 export class EmailService {
   private readonly transporter: nodemailer.Transporter;
   private readonly serviceLogger = logger.child({ module: 'EmailService' });
 
   constructor() {
-    const transportConfig: any = {
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT ?? 587),
-      secure: process.env.SMTP_SECURE === 'true'
+    const transportConfig: nodemailer.TransportOptions = {
+      host: config.smtp.host,
+      port: config.smtp.port,
+      secure: config.smtp.secure,
+      auth: {
+        user: config.smtp.email,
+        pass: config.smtp.password,
+      },
     };
-
-    if (process.env.SMTP_EMAIL && process.env.SMTP_PASSWORD) {
-      transportConfig.auth = {
-        user: process.env.SMTP_EMAIL,
-        pass: process.env.SMTP_PASSWORD
-      };
-    }
 
     this.transporter = nodemailer.createTransport(transportConfig);
   }
@@ -33,7 +31,7 @@ export class EmailService {
     this.serviceLogger.info({ to, invoiceNumber }, 'sending invoice email');
 
     const info = await this.transporter.sendMail({
-      from: `"Brick and Willow Design" <${process.env.SMTP_EMAIL}>`,
+      from: `"${config.senderName}" <${config.smtp.email}>`,
       to,
       subject: `Invoice #${invoiceNumber}`,
       html: `
@@ -43,6 +41,7 @@ export class EmailService {
       `,
       attachments: [
         {
+          filename: `invoice-${invoiceNumber}.pdf`,
           content: pdfBuffer,
           contentType: 'application/pdf'
         }
